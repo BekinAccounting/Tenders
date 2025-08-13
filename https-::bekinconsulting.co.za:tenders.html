@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bekin Tenders</title>
+  <meta name="description" content="Browse and apply for public tenders in South Africa. Get expert help with applications, reviews, or training.">
+
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Supabase JS (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.31.0/dist/supabase.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #2c3e50;
+      --primary-light: #34495e;
+      --accent: #3498db;
+      --accent-hover: #2980b9;
+      --muted: #7f8c8d;
+      --border: #ecf0f1;
+      --bg: #f9fafb;
+      --card: #ffffff;
+      --text: #2c3e50;
+      --shadow: 0 4px 12px rgba(0,0,0,0.08);
+      --radius: 12px;
+      --transition: all 0.2s ease;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Header */
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 16px 20px;
+      border-radius: var(--radius);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .login-btn {
+      background: transparent;
+      color: white;
+      border: 1px solid rgba(255,255,255,0.4);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .login-btn:hover {
+      background: rgba(255,255,255,0.1);
+    }
+
+    /* Admin Bar */
+    .admin-bar {
+      background: var(--card);
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+    }
+
+    .admin-actions button {
+      font-size: 0.9rem;
+    }
+
+    /* Search & Filters */
+    .filters {
+      margin-bottom: 20px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filters input,
+    .filters select {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    .filters input {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    /* Tender Grid */
+    .tender-grid {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    }
+
+    .tender-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .tender-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+
+    .tender-title {
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0 0 8px 0;
+      font-size: 1.1rem;
+    }
+
+    .tender-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .tender-desc {
+      font-size: 0.9rem;
+      color: #555;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .tender-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .service-select {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    .btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border: none;
+      transition: var(--transition);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    /* Modal */
+    .modal-back {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-back.show {
+      display: flex;
+    }
+
+    .modal {
+      background: white;
+      width: 90%;
+      max-width: 600px;
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+
+    .modal-close {
+      background: #f1f1f1;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    .form-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 20px 0;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--primary);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.3s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- Header -->
+    <header>
+      <div class="logo">Bekin Tenders</div>
+      <button id="loginToggle" class="login-btn">Login</button>
+    </header>
+
+    <!-- Admin Bar -->
+    <div id="adminBar" class="admin-bar" style="display: none;">
+      <div>Logged in as <strong id="adminEmail"></strong></div>
+      <button id="signOutBtn" class="btn btn-outline">Sign Out</button>
+    </div>
+
+    <!-- Search & Filters -->
+    <div class="filters">
+      <input id="searchInput" placeholder="Search tenders..." />
+      <select id="provinceFilter">
+        <option value="">All Provinces</option>
+      </select>
+      <select id="industryFilter">
+        <option value="">All Industries</option>
+      </select>
+    </div>
+
+    <!-- Tender List -->
+    <div class="tender-grid" id="tenderList">
+      <div style="text-align: center; grid-column: 1 / -1; color: var(--muted);">Loading tenders...</div>
+    </div>
+
+    <footer>© Bekin Consulting • Find your next opportunity</footer>
+  </div>
+
+  <!-- LOGIN MODAL -->
+  <div id="loginModal" class="modal-back">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Admin Login</div>
+        <button id="closeLoginModal" class="modal-close">&times;</button>
+      </div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="loginEmail" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" required />
+        </div>
+        <div class="form-footer">
+          <button type="button" id="loginCancel" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-primary">Sign In</button>
+        </div>
+      </form>
+      <div style="font-size: 0.85rem; color: var(--muted); margin-top: 10px;">
+        Don’t have an account? Contact admin to be added.
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD TENDER MODAL -->
+  <div id="addTenderModal" class="modal-back">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Add New Tender</div>
+        <button id="closeAddModal" class="modal-close">&times;</button>
+      </div>
+      <form id="tenderForm">
+        <div style="display: grid; gap: 12px; grid-template-columns: 1fr 1fr;">
+          <div>
+            <label>Title</label>
+            <input id="t_tender_title" required />
+          </div>
+          <div>
+            <label>Ref #</label>
+            <input id="t_ref" required />
+          </div>
+          <div>
+            <label>Province</label>
+            <select id="t_province" required></select>
+          </div>
+          <div>
+            <label>Industry</label>
+            <select id="t_industry" required>
+              <option value="Cleaning">Cleaning</option>
+              <option value="Security">Security</option>
+              <option value="Construction">Construction</option>
+              <option value="IT Services">IT Services</option>
+              <option value="Transport">Transport</option>
+              <option value="Consulting">Consulting</option>
+            </select>
+          </div>
+          <div>
+            <label>Advertised</label>
+            <input type="date" id="t_advertised" required />
+          </div>
+          <div>
+            <label>Closing</label>
+            <input type="date" id="t_closing" required />
+          </div>
+        </div>
+        <div class="form-group" style="margin-top: 12px;">
+          <label>Description</label>
+          <textarea id="t_description" rows="3"></textarea>
+        </div>
+        <div class="form-footer">
+          <button type="button" id="cancelAdd" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Tender</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast">Message</div>
+
+  <script>
+    // ============= CONFIG =============
+    const SUPABASE_URL = "https://ctzyantkvjjxkstzcang.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN0enlhbnRrdmpqeGtzdHpjYW5nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTUwMzA5MTQsImV4cCI6MjA3MDYwNjkxNH0.3Q6oeP0pB4vaY5NROhTQ7lEPAmJy-_x53MyAHI4bKFU";
+
+    // ============= DOM ELEMENTS =============
+    const $ = id => document.getElementById(id);
+    const tenderListEl = $('tenderList');
+    const loginToggle = $('loginToggle');
+    const loginModal = $('loginModal');
+    const addTenderModal = $('addTenderModal');
+    const closeLoginModal = $('closeLoginModal');
+    const closeAddModal = $('closeAddModal');
+    const loginForm = $('loginForm');
+    const tenderForm = $('tenderForm');
+    const adminBar = $('adminBar');
+    const adminEmailEl = $('adminEmail');
+    const toastEl = $('toast');
+
+    let supabase = null;
+    let currentUser = null;
+    let tenders = [];
+
+    // ============= INIT SUPABASE =============
+    if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    // ============= TOAST =============
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.className = 'toast show';
+      setTimeout(() => { toastEl.className = 'toast'; }, 3000);
+    }
+
+    // ============= MODAL CONTROLS =============
+    function openModal(modal) {
+      modal.classList.add('show');
+    }
+
+    function closeModal(modal) {
+      modal.classList.remove('show');
+    }
+
+    loginToggle.addEventListener('click', () => {
+      if (adminBar.style.display === 'flex') {
+        openModal(addTenderModal);
+      } else {
+        openModal(loginModal);
+      }
+    });
+
+    closeLoginModal.addEventListener('click', () => closeModal(loginModal));
+    closeAddModal.addEventListener('click', () => closeModal(addTenderModal));
+    $('loginCancel').addEventListener('click', () => closeModal(loginModal));
+    $('cancelAdd').addEventListener('click', () => closeModal(addTenderModal));
+
+    // Close on overlay click
+    loginModal.addEventListener('click', e => e.target === loginModal && closeModal(loginModal));
+    addTenderModal.addEventListener('click', e => e.target === addTenderModal && closeModal(addTenderModal));
+
+    // ============= AUTH =============
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = $('loginEmail').value;
+      const password = $('loginPassword').value;
+
+      if (!supabase) return showToast('Backend not available');
+
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        showToast('Login failed: ' + error.message);
+      } else {
+        currentUser = data.user;
+        closeModal(loginModal);
+        loginToggle.textContent = 'Add Tender';
+        showToast('Logged in');
+        await onUserLogin();
+      }
+    });
+
+    $('signOutBtn').addEventListener('click', async () => {
+      if (supabase) await supabase.auth.signOut();
+      currentUser = null;
+      adminBar.style.display = 'none';
+      loginToggle.textContent = 'Login';
+      showToast('Signed out');
+    });
+
+    async function onUserLogin() {
+      const { data, error } = await supabase
+        .from('admins')
+        .select('user_id')
+        .eq('user_id', currentUser.id)
+        .limit(1);
+
+      if (error || !data.length) {
+        showToast('You are not authorized as an admin.');
+        return;
+      }
+      adminBar.style.display = 'flex';
+      adminEmailEl.textContent = currentUser.email;
+      loginToggle.textContent = 'Add Tender';
+    }
+
+    // ============= ADD TENDER =============
+    tenderForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = {
+        title: $('t_tender_title').value,
+        ref: $('t_ref').value,
+        province: $('t_province').value,
+        industry: $('t_industry').value,
+        advertised: $('t_advertised').value,
+        closing: $('t_closing').value,
+        description: $('t_description').value,
+        created_at: new Date().toISOString()
+      };
+
+      if (supabase) {
+        const { error } = await supabase.from('tenders').insert([data]);
+        if (error) {
+          console.error(error);
+          showToast('Failed to save: ' + error.message);
+        } else {
+          showToast('Tender added!');
+          closeModal(addTenderModal);
+          tenderForm.reset();
+          await loadTenders();
+        }
+      }
+    });
+
+    // ============= RENDER TENDERS =============
+    function renderTenders() {
+      const q = ($('searchInput').value || '').toLowerCase();
+      const province = $('provinceFilter').value;
+      const industry = $('industryFilter').value;
+
+      const filtered = tenders.filter(t => {
+        if (province && t.province !== province) return false;
+        if (industry && t.industry !== industry) return false;
+        if (q && !(
+          (t.title?.toLowerCase() || '').includes(q) ||
+          (t.ref?.toLowerCase() || '').includes(q)
+        )) return false;
+        return true;
+      });
+
+      tenderListEl.innerHTML = '';
+      if (filtered.length === 0) {
+        tenderListEl.innerHTML = `<div style="text-align:center;grid-column:1/-1;color:var(--muted)">No tenders found</div>`;
+        return;
+      }
+
+      filtered.forEach(t => {
+        const card = document.createElement('div');
+        card.className = 'tender-card';
+        card.innerHTML = `
+          <h3 class="tender-title">${t.title || 'No Title'}</h3>
+          <div class="tender-meta">${t.ref || 'N/A'} · ${t.province || 'N/A'} · ${t.industry || 'N/A'}</div>
+          <div class="tender-desc">${t.description || 'No description provided.'}</div>
+          <div class="tender-actions">
+            <select class="service-select" data-ref="${t.ref || ''}">
+              <option value="">Choose Service</option>
+              <option value="One-Off Application (R990)">One-Off Tender Application (R990)</option>
+              <option value="Tender Review (R250)">Tender Review & Feedback (R250)</option>
+              <option value="Full Training (R690)">Full Tender Training Session (R690)</option>
+            </select>
+            <button class="btn btn-primary contact-btn" data-ref="${t.ref || ''}">Contact Me</button>
+          </div>
+        `;
+        tenderListEl.appendChild(card);
+      });
+    }
+
+    // ============= SERVICE CONTACT HANDLER =============
+    document.addEventListener('click', (e) => {
+      if (!e.target.classList.contains('contact-btn')) return;
+
+      const ref = e.target.dataset.ref;
+      const select = e.target.parentElement.querySelector('.service-select');
+      const service = select.value;
+
+      if (!service) {
+        showToast('Please choose a service first');
+        return;
+      }
+
+      const message = `Hi Bekin, I need help with tender ${ref}. Service: ${service}. Please assist me.`;
+      const whatsappUrl = `https://wa.me/27828882923?text=${encodeURIComponent(message)}`;
+      window.open(whatsappUrl, '_blank');
+    });
+
+    // ============= POPULATE DROPDOWNS =============
+    const provinces = [
+      "Eastern Cape", "Free State", "Gauteng", "KwaZulu-Natal",
+      "Limpopo", "Mpumalanga", "Northern Cape", "North West", "Western Cape"
+    ];
+
+    function populateDropdown(id, options) {
+      const select = $(id);
+      options.forEach(opt => {
+        const el = document.createElement('option');
+        el.value = opt;
+        el.textContent = opt;
+        select.appendChild(el);
+      });
+    }
+
+    populateDropdown('t_province', provinces);
+    populateDropdown('provinceFilter', provinces);
+
+    // ============= LOAD TENDERS =============
+    async function loadTenders() {
+      if (supabase) {
+        const { data, error } = await supabase
+          .from('tenders')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          console.error('Supabase Error:', error);
+          showToast('Failed to load tenders');
+          return;
+        }
+        tenders = data;
+      } else {
+        tenders = [{
+          id: 'demo',
+          title: 'Sample Tender',
+          ref: 'REF-001',
+          province: 'Gauteng',
+          industry: 'Cleaning',
+          advertised: '2025-01-01',
+          closing: '2025-02-01',
+          description: 'This is a sample tender for demonstration. Add real ones when logged in.',
+        }];
+      }
+      renderTenders();
+    }
+
+    // ============= INIT =============
+    (async () => {
+      if (supabase) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          currentUser = session.user;
+          loginToggle.textContent = 'Add Tender';
+          const { data } = await supabase
+            .from('admins')
+            .select('user_id')
+            .eq('user_id', currentUser.id)
+            .limit(1);
+          if (data?.length) {
+            adminBar.style.display = 'flex';
+            adminEmailEl.textContent = currentUser.email;
+          }
+        }
+        supabase.auth.onAuthStateChange((event, session) => {
+          if (event === 'SIGNED_OUT') {
+            adminBar.style.display = 'none';
+            loginToggle.textContent = 'Login';
+          }
+        });
+      }
+      await loadTenders();
+    })();
+
+    // ============= Live Filters =============
+    $('searchInput').addEventListener('input', renderTenders);
+    $('provinceFilter').addEventListener('change', renderTenders);
+    $('industryFilter').addEventListener('change', renderTenders);
+  </script>
+</body>
+</html>
